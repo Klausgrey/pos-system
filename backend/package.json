@@ -32,7 +32,7 @@
 	"main": "src/app.ts",
 	"scripts": {
 		"dev": "tsx watch src/server.ts",
-		"typescript": "tsc --noEmit",
+		"typecheck": "tsc --noEmit",
 		"test": "vitest",
 		"build": "tsup src/server.ts --format esm",
 		"start": "node dist/server.js",
