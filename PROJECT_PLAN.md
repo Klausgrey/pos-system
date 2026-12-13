@@ -3,6 +3,15 @@
 > Read this file from top to bottom. Each phase builds on the one before it.
 > Tick the boxes `[x]` as you finish things. Never skip a phase.
 
+**The four project files**
+
+| File | Open it when… |
+|---|---|
+| **PROJECT_PLAN.md** (this file) | you want to know **what** the system does: tables, rules, endpoints, screens, and the checklist |
+| [BUILD_GUIDE.md](BUILD_GUIDE.md) | you sit down to code: **how** to build the next step, with the same step numbers as the checklist below |
+| [TYPESCRIPT_GUIDE.md](TYPESCRIPT_GUIDE.md) | a step needs a TypeScript idea you don't know yet |
+| [DATABASE_GUIDE.md](DATABASE_GUIDE.md) | a step needs a table, a query or a database idea you don't know yet |
+
 ---
 
 ## 0. What is this thing called?
@@ -87,7 +96,7 @@ If you can build all 12 steps, you have built a real POS.
 
 ## 4. Tech stack (TypeScript everywhere, close to your Servana setup)
 
-> **New to a TypeScript idea?** Open [TYPESCRIPT_GUIDE.md](TYPESCRIPT_GUIDE.md). It has worked examples taken from this exact project, plus where to learn more.
+> **New to a TypeScript idea?** Open [TYPESCRIPT_GUIDE.md](TYPESCRIPT_GUIDE.md). It follows the same order as the phases below and teaches each idea when an endpoint first needs it, with the reasons behind it. It doesn't hand you the POS code.
 
 | Part | Tool | Why |
 |---|---|---|
@@ -149,7 +158,7 @@ if change < 0  → "Not enough money. ₦X still needed."
 
 ## 6. The database (tables)
 
-Each group of tables becomes one numbered SQL migration file (`001_users.sql`, `002_products.sql`, …). The ready-to-use SQL is in [DATABASE_GUIDE.md](DATABASE_GUIDE.md) section 3. Add them **one at a time**, in the phase that needs them.
+Each group of tables becomes one numbered SQL migration file (`001_users.sql`, `002_products.sql`, …). You write the SQL yourself: [DATABASE_GUIDE.md](DATABASE_GUIDE.md) teaches it chapter by chapter, in phase order. Add the files **one at a time**, in the phase that needs them.
 
 The tables below describe each field in plain words. How they turn into SQL:
 
@@ -164,7 +173,7 @@ The tables below describe each field in plain words. How they turn into SQL:
 | `→ Category` | a foreign key: `category_id UUID REFERENCES categories(id)` |
 | `optional` | the column allows `NULL` |
 
-**Names:** the database uses `snake_case` (`price_kobo`, `created_at`). TypeScript uses `camelCase` (`priceKobo`). A small "mapper" function turns one into the other (DATABASE_GUIDE.md section 5).
+**Names:** the database uses `snake_case` (`price_kobo`, `created_at`). TypeScript uses `camelCase` (`priceKobo`). A small "mapper" function turns one into the other (TYPESCRIPT_GUIDE.md Chapter 6).
 
 ### 6.1 `User`
 | Field | Type | Notes |
@@ -573,6 +582,7 @@ pos-system/
 ## 13. Build order — step by step
 
 Each step is small. Finish it, test it, commit it, then move on.
+**For how to build each step, open [BUILD_GUIDE.md](BUILD_GUIDE.md) at the same step number.**
 Commit message idea: `phase-4: add products table and seed`.
 
 ### Phase 1 — Set up (½ day)
@@ -581,30 +591,25 @@ Commit message idea: `phase-4: add products table and seed`.
 - [ ] 1.3 Install: `express cors dotenv zod jsonwebtoken bcrypt pino pino-http pg`
 - [ ] 1.4 Install dev: `typescript tsx tsup vitest supertest eslint typescript-eslint prettier`
 - [ ] 1.4b Install types: `@types/node @types/express @types/cors @types/jsonwebtoken @types/bcrypt @types/supertest @types/pg`
-- [ ] 1.4c Make `tsconfig.json` (copy it from section 1 of [TYPESCRIPT_GUIDE.md](TYPESCRIPT_GUIDE.md)). Make sure `"strict": true`.
+- [ ] 1.4c Make `tsconfig.json` with `"strict": true`. TYPESCRIPT_GUIDE.md Chapter 1 explains the settings that matter and why.
 - [ ] 1.4d Add scripts to `package.json`: `"dev": "tsx watch src/server.ts"`, `"typecheck": "tsc --noEmit"`, `"test": "vitest"`, `"build": "tsup src/server.ts --format esm"`, `"start": "node dist/server.js"`, `"migrate": "tsx src/db/migrate.ts"`, `"seed": "tsx src/db/seed.ts"`.
-- [ ] 1.5 Sign up at **neon.tech** and create a project called `pos-system` (DATABASE_GUIDE.md section 2 walks you through it). Pick the region closest to you; Europe is closest to Nigeria.
-- [ ] 1.5b In Neon, create two branches from `main`: **`dev`** (for coding) and **`test`** (for automated tests). Keep `main` for when you deploy.
-- [ ] 1.6 Copy the **pooled** connection string of the `dev` branch into `.env` as `DATABASE_URL`. Make `.env.example` without the real value. Check `.env` is in `.gitignore`: the connection string contains your password.
-- [ ] 1.6b Write `src/db/pool.ts`, `src/db/transaction.ts` and `src/db/migrate.ts` (DATABASE_GUIDE.md section 2). Make an empty `db/migrations/` folder.
-- [ ] 1.6c To see your tables, use Neon's dashboard: **Tables** shows your data and **SQL Editor** runs queries. If you want a desktop app later, TablePlus, DBeaver and pgAdmin all connect to Neon.
-- [ ] 1.7 Write `src/server.ts` + `src/app.ts` with one route: `GET /api/v1/health` → `{ ok: true }`.
-- [ ] 1.8 Add error-handler middleware (returns JSON `{ error: { code, message } }`).
-- [ ] 1.9 Run `npm run dev`. Open `http://localhost:4000/api/v1/health`. Run `npm run typecheck`: no errors. ✅ Commit.
+- [ ] 1.5 Sign up at **neon.tech** and create a project called `pos-system`, with `dev` and `test` branches (DATABASE_GUIDE.md Chapter 1 walks you through it). Pick a Europe region; it's the closest to Nigeria.
+- [ ] 1.6 Make `.env` with `DATABASE_URL` (the **pooled** string of the `dev` branch), `JWT_SECRET` (a long random string) and `PORT=4000`. Make `.env.example` with fake values. Check `.env` is in `.gitignore`.
+- [ ] 1.7 Write `src/config/env.ts`, `src/app.ts` and `src/server.ts`, with one route: `GET /api/v1/health` → `{ ok: true }`.
+- [ ] 1.8 Add the error handler (returns JSON `{ error: { code, message } }`) and a JSON 404 for unknown URLs.
+- [ ] 1.9 Write `src/db/pool.ts` and `src/db/migrate.ts` (DATABASE_GUIDE.md Chapter 1), and an empty `db/migrations/` folder. To see your tables, use Neon's **Tables** page and **SQL Editor**. (The transaction helper comes in Phase 4, when restocking first needs it.)
+- [ ] 1.10 Run `npm run dev`. Open `http://localhost:4000/api/v1/health`. Run `npm run typecheck`: no errors. ✅ Commit.
 
-### Phase 2 — Money helpers first (½ day) ⭐ do not skip
-- [ ] 2.1 Make `src/lib/money.ts` with a `Kobo` type (guide section 3) with `nairaToKobo("1500.50") → 150050` and `formatNaira(150050) → "₦1,500.50"`.
-- [ ] 2.2 Make `src/lib/totals.ts` with `calculateTotals(lines, orderDiscount, vatRatePercent)` (guide section 4).
-- [ ] 2.3 Write tests in `tests/unit/totals.test.ts`:
-  - [ ] empty cart → all zero
-  - [ ] one item, qty 3
-  - [ ] line discount
-  - [ ] order discount (fixed and %)
-  - [ ] VAT inclusive and exclusive
-  - [ ] item that is not taxable
-  - [ ] rounding cases (e.g. ₦333.33 × 3)
-- [ ] 2.4 Write `calculateChange(totalKobo, tenderedKobo)` + tests (exact, more, less).
-- [ ] 2.5 All tests green. ✅ Commit.
+### Phase 2 — How to build every endpoint from here on (read once)
+There's no separate "money phase". You build each helper **when the first endpoint needs it**:
+- the money type and "format as ₦" arrive with `POST /products` (step 4.5)
+- `calculateTotals()` and its tests arrive with `POST /sales/:id/items` (step 6.3)
+- cash change arrives with `POST /sales/:id/payments` (step 7.2)
+
+For every endpoint from Phase 3 on:
+- [ ] 2.1 Before coding, write its six answers in `notes/endpoints.md` (TYPESCRIPT_GUIDE.md, Chapter 0): who calls it, what comes in, what must be true, what changes in the database, what goes out, what can go wrong.
+- [ ] 2.2 Write the types and empty functions first. Run `npm run typecheck`.
+- [ ] 2.3 Fill in the bodies. Write tests for anything with money or rules in it.
 
 ### Phase 3 — Users and login (1 day)
 - [ ] 3.1 Write `db/migrations/001_users.sql` (users, audit_logs, approval_token_uses, settings). Run `npm run migrate`. Open Neon's **Tables** page (on the `dev` branch) and check the tables are there.
@@ -615,22 +620,28 @@ Commit message idea: `phase-4: add products table and seed`.
 - [ ] 3.6 `GET /auth/me`.
 - [ ] 3.7 `POST /auth/pin-login`.
 - [ ] 3.8 `POST /auth/verify-pin` → returns a **5-minute approval token** that says "supervisor X approved".
+- [ ] 3.8b An audit-log helper (`writeAudit`) that later steps reuse.
 - [ ] 3.9 Users CRUD for admin.
 - [ ] 3.10 Add rate limit on login (stop PIN guessing). ✅ Tests + commit.
 
 ### Phase 4 — Products and stock (1–2 days)
 - [ ] 4.1 Write `002_products.sql` (categories, products, stock_movements). Run `npm run migrate`.
-- [ ] 4.1b Write `products.repo.ts`: row type, `toProduct()` mapper, and the queries (DATABASE_GUIDE.md section 5).
+- [ ] 4.1b Write `products.repo.ts`: row type, `toProduct()` mapper, and the queries (DATABASE_GUIDE.md Chapter 3, TYPESCRIPT_GUIDE.md Chapter 6).
 - [ ] 4.2 Seed ~30 real-looking products with barcodes (rice, Indomie, Peak milk, Coke, bread, eggs…).
+- [ ] 4.2b `GET /categories` and `POST /categories`.
 - [ ] 4.3 `GET /products` with search + pagination.
 - [ ] 4.4 `GET /products/barcode/:code` (the `UNIQUE` on `barcode` already makes it fast).
 - [ ] 4.5 Create / edit product (admin). Price change → write a row to `audit_logs`.
-- [ ] 4.6 `POST /products/:id/restock` → updates stock **and** writes `StockMovement` in one transaction.
+  - This is the first endpoint with money. Read plan section 5, then TYPESCRIPT_GUIDE.md Chapter 5.
+  - Build `src/lib/money.ts` here: a `Kobo` type, its checking function, and "format kobo as ₦". Test them.
+  - Decide: does the API accept kobo (whole numbers) or Naira text? (Chapter 5 helps you decide.)
+- [ ] 4.6 `POST /products/:id/restock` → updates stock **and** writes `StockMovement` in one transaction. **Build `src/db/transaction.ts` here** (DATABASE_GUIDE.md Chapter 3).
 - [ ] 4.7 `POST /products/:id/adjust` (same idea, reason required).
 - [ ] 4.8 `GET /products/low-stock`. ✅ Tests + commit.
 
 ### Phase 5 — Registers and shifts (1 day)
 - [ ] 5.1 Write `003_registers_shifts.sql` (registers, shifts, cash_movements). Migrate. Seed `T01`, `T02`.
+- [ ] 5.1b `GET /registers` (for the "Open shift" screen).
 - [ ] 5.2 `POST /shifts/open` (check rules: one open shift per till and per cashier).
 - [ ] 5.3 `GET /shifts/current`.
 - [ ] 5.4 `POST /shifts/:id/cash-movements`.
@@ -643,7 +654,15 @@ Commit message idea: `phase-4: add products table and seed`.
   - find product by barcode or id
   - if same product already in cart → increase quantity instead of new line
   - copy name + price into the line
-  - recalculate totals with `calculateTotals()` and save them on the sale
+  - recalculate totals and save them on the sale
+  - **This is where you build `src/lib/totals.ts`** (TYPESCRIPT_GUIDE.md Chapter 8). Write its tests first, with numbers worked out by hand:
+    - [ ] empty cart → all zero
+    - [ ] one item, qty 3
+    - [ ] voided line is ignored
+    - [ ] line discount
+    - [ ] order discount (fixed and %)
+    - [ ] item that is not taxable
+    - [ ] rounding cases (e.g. ₦333.33 × 3)
 - [ ] 6.4 `PATCH` item: raising quantity is free; lowering quantity needs an approval token + reason.
 - [ ] 6.4b `POST /sales/:id/items/:itemId/void`: approval token + reason, mark line `VOIDED`, audit log. Recalculate totals every time (voided lines count as 0).
 - [ ] 6.4c Make approval tokens **single-use** (save each used token id).
@@ -653,8 +672,8 @@ Commit message idea: `phase-4: add products table and seed`.
 
 ### Phase 7 — Payments and completing a sale (2 days)
 - [ ] 7.1 Write `005_payments.sql`. Migrate.
-- [ ] 7.2 `POST /sales/:id/payments` for **CASH**: save `tenderedKobo`, work out change.
-- [ ] 7.3 Write `fakeCardTerminal.ts` (guide section 8).
+- [ ] 7.2 `POST /sales/:id/payments` for **CASH**: save `tenderedKobo`, work out change. Write the change calculation as a small pure function with tests (exact amount, more, not enough). See TYPESCRIPT_GUIDE.md Chapter 10.
+- [ ] 7.3 Write `fakeCardTerminal.ts` (TYPESCRIPT_GUIDE.md Chapter 11).
 - [ ] 7.4 **CARD**: create payment as `PENDING`, call fake terminal, update to `APPROVED`/`DECLINED`.
 - [ ] 7.5 `GET /payments/:id/status`.
 - [ ] 7.6 **TRANSFER**: cashier types the bank reference, payment saved as `APPROVED` (manual check).
@@ -664,6 +683,7 @@ Commit message idea: `phase-4: add products table and seed`.
   - [ ] make receipt number
   - [ ] reduce stock + write `StockMovement` for each line
   - [ ] status → `COMPLETED`, set `completedAt`
+- [ ] 7.8b `GET /sales/:id/receipt`: everything the printed receipt needs, in one response.
 - [ ] 7.9 Integration test: open shift → new sale → scan 3 items → pay cash → complete → stock went down. ✅ Commit.
 
 ### Phase 8 — Close shift and reports (1–2 days)
@@ -672,19 +692,22 @@ Commit message idea: `phase-4: add products table and seed`.
 - [ ] 8.3 `GET /reports/daily`.
 - [ ] 8.4 `GET /reports/top-products`.
 - [ ] 8.5 `GET /reports/cashiers`.
-- [ ] 8.6 `GET /reports/profit`. ✅ Tests + commit.
+- [ ] 8.6 `GET /reports/profit` and `GET /reports/shifts`.
+- [ ] 8.7 `GET`/`PATCH /settings` and `GET /audit-logs` (admin).
+- [ ] 8.8 `GET /sales` with filters (sales history). ✅ Tests + commit.
 
 ### Phase 9 — Refunds (1 day)
 - [ ] 9.1 Write `006_refunds.sql` (refunds, refund_items). Migrate.
 - [ ] 9.2 `GET /sales/receipt/:receiptNo` to find the old sale.
 - [ ] 9.3 `POST /sales/:id/refunds` in one transaction: check quantities, put stock back, update `refundedQty`, set sale status, audit log.
-- [ ] 9.4 Make sure close-shift counts cash refunds. ✅ Tests + commit.
+- [ ] 9.4 Make sure close-shift counts cash refunds.
+- [ ] 9.5 `GET /refunds` with a date filter. ✅ Tests + commit.
 
 **🎉 Backend done. You can now run a whole sale with Postman/Thunder Client.**
 
 ### Phase 10 — Frontend (5–7 days)
 - [ ] 10.1 `npm create vite@latest frontend -- --template react-ts`. Add React Router. Keep `"strict": true` in its tsconfig.
-- [ ] 10.2 `src/api/client.ts` (adds the JWT to every request, handles 401 → logout). Use the generic `api<T>()` from guide section 9.
+- [ ] 10.2 `src/api/client.ts` (adds the JWT to every request, handles 401 → logout). Write one generic `api<T>()` helper (TYPESCRIPT_GUIDE.md Chapter 14).
 - [ ] 10.3 `lib/money.ts` with `formatNaira`.
 - [ ] 10.4 Login page (email/password + PIN pad).
 - [ ] 10.5 AuthContext + protected routes by role.
@@ -748,7 +771,7 @@ Commit message idea: `phase-4: add products table and seed`.
 
 | Week | Goal |
 |---|---|
-| 1 | Phases 1–4 (setup, money, login, products) |
+| 1 | Phases 1–4 (setup, login, products; money arrives with products) |
 | 2 | Phases 5–7 (shifts, cart, payments) |
 | 3 | Phases 8–9 (reports, refunds) + Postman collection |
 | 4–5 | Phase 10 (frontend) |

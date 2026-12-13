@@ -12,3 +12,10 @@ export type orderDiscount =
 	| { type: "NONE" }
 	| { type: "FIXED"; accountKodo: Kobo }
 	| { type: "PERCENT"; percent: number };
+
+export type Total = {
+	subTotalKobo: Kobo;
+	discountKobo: Kobo;
+	vatKobo: Kobo;
+	totalKobo: Kobo
+}
