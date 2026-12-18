@@ -12,7 +12,7 @@ const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 if (!pool) {
 	throw new Error("a database url wasnt provided on the .env file");
 }
-const MIGRATIONS_DIR = path.resolve(process.cwd(), "src/db/migrations");
+const MIGRATIONS_DIR = path.resolve(process.cwd(), "db/migrations");
 
 async function migrate() {
 	await pool.query(`create table if not exists schema_migrations (
@@ -20,7 +20,7 @@ async function migrate() {
 		applied_at timestamptz not null default now()
 		)`);
 
-	const entires = await fs.readdir();
+	const entires = await fs.readdir(MIGRATIONS_DIR);
 	const migrationFiles = entires.filter((file) => file.endsWith(".sql")).sort();
 	const { rows } = await pool.query<{ filename: string }>(
 		`select filename from schema_migrations`,
