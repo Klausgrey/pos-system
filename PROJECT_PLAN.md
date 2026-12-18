@@ -175,6 +175,50 @@ The tables below describe each field in plain words. How they turn into SQL:
 
 **Names:** the database uses `snake_case` (`price_kobo`, `created_at`). TypeScript uses `camelCase` (`priceKobo`). A small "mapper" function turns one into the other (TYPESCRIPT_GUIDE.md Chapter 6).
 
+### All the tables at a glance
+
+The system needs **15 tables**, plus one that your migration script makes for itself. "Why it exists" says which of these questions the table answers:
+- **Thing**: something that must be remembered after the request ends
+- **Many-of**: many of something that belong to one thing
+- **History**: someone will later ask "who did this, and why?"
+- **Rule**: a rule needs the system to remember something
+- **Owner**: the shop owner changes it without a programmer
+
+| # | Table (SQL name) | What it holds | Why it exists | Created in | First used at step |
+|---|---|---|---|---|---|
+| 1 | `users` | Staff: cashiers, supervisors, admins, with password and PIN hashes | Thing | `001_users.sql` | 3.3 login |
+| 2 | `audit_logs` | One row for each sensitive action: price change, void, discount, refund | History | `001_users.sql` | 3.8b audit helper |
+| 3 | `approval_token_uses` | The id of each supervisor approval that has been used | Rule: "an approval works only once" | `001_users.sql` | 3.8 / 6.4 approvals |
+| 4 | `settings` | Shop name, address, VAT rate, receipt footer, discount limit… | Owner | `001_users.sql` | 7.8b receipt |
+| 5 | `categories` | Product groups: Drinks, Grains… | Thing | `002_products.sql` | 4.2b |
+| 6 | `products` | What the shop sells: barcode, price, stock count | Thing | `002_products.sql` | 4.3 |
+| 7 | `stock_movements` | Every stock change: +24 restock, −2 sold, −1 damaged | History | `002_products.sql` | 4.6 restock |
+| 8 | `registers` | The physical tills: T01, T02 | Thing | `003_registers_shifts.sql` | 5.1b |
+| 9 | `shifts` | One cashier's session on one till, from opening to closing, with the cash count | Thing | `003_registers_shifts.sql` | 5.2 |
+| 10 | `cash_movements` | Money into or out of the drawer that isn't a sale: pay-in, pay-out, drop | History | `003_registers_shifts.sql` | 5.4 |
+| 11 | `sales` | One customer's purchase: status, totals, receipt number | Thing | `004_sales.sql` | 6.2 |
+| 12 | `sale_items` | The lines of a sale (copies of name and price at the time of sale) | Many-of (sales) | `004_sales.sql` | 6.3 |
+| 13 | `payments` | Each payment towards a sale: cash, card or transfer | Many-of (sales): one sale can be split | `005_payments.sql` | 7.2 |
+| 14 | `refunds` | Money given back for a finished sale | Thing | `006_refunds.sql` | 9.3 |
+| 15 | `refund_items` | Which lines, and how many, a refund covered | Many-of (refunds) | `006_refunds.sql` | 9.3 |
+| — | `schema_migrations` | Which migration files have already run | Made by your `migrate.ts`, not by a migration | `migrate.ts` | 1.9 |
+
+How they connect:
+
+```
+users ──< shifts >── registers
+            │
+            ├──< cash_movements
+            └──< sales ──< sale_items >── products >── categories
+                   │                            │
+                   ├──< payments                └──< stock_movements
+                   └──< refunds ──< refund_items >── sale_items
+```
+
+`A ──< B` means "one A has many B". For example, one sale has many sale items, and each sale item points back to its sale. Most tables also point to `users` (who did it, who approved it); those lines are left out to keep the picture readable.
+
+The sections below list every field of every table.
+
 ### 6.1 `User`
 | Field | Type | Notes |
 |---|---|---|
@@ -185,6 +229,8 @@ The tables below describe each field in plain words. How they turn into SQL:
 | pinHash | String | 4–6 digit PIN, bcrypt, for fast till login and approvals |
 | role | enum `CASHIER` / `SUPERVISOR` / `ADMIN` | |
 | isActive | Boolean | turn off instead of deleting |
+| failedPinAttempts | Int | default 0. Wrong PINs in a row; reset to 0 on success |
+| lockedUntil | DateTime, optional | set after 5 wrong PINs. Empty = not locked |
 | createdAt | DateTime | |
 
 ### 6.2 `Category`
@@ -203,8 +249,9 @@ The tables below describe each field in plain words. How they turn into SQL:
 | taxable | Boolean | some items have no VAT |
 | stockQty | Int | how many in the shop |
 | lowStockAt | Int | warn when stock goes below this |
-| soldByWeight | Boolean | stretch goal: tomatoes per kg |
+| soldByWeight | Boolean | stretch goal: tomatoes per kg (add it later, in its own migration) |
 | isActive | Boolean | |
+| createdAt / updatedAt | DateTime | |
 
 ### 6.4 `Register` (the physical till)
 | id | name (e.g. "Till 01") | code (e.g. `T01`) | isActive |
@@ -229,10 +276,12 @@ The tables below describe each field in plain words. How they turn into SQL:
 | Field | Type | Notes |
 |---|---|---|
 | id | uuid | |
-| receiptNo | String, unique | `T01-20261212-0042` |
+| receiptNo | String, unique, optional | `T01-20261212-0042`. Empty while the sale is open; set when it's completed |
 | shiftId | → Shift | |
 | cashierId | → User | |
 | status | enum `OPEN` / `COMPLETED` / `VOIDED` / `REFUNDED` / `PARTIALLY_REFUNDED` | |
+| orderDiscountType | enum `NONE` / `FIXED` / `PERCENT` | the discount **rule**, so totals can be worked out again when items change |
+| orderDiscountValue | Int | kobo for `FIXED`, whole percent (1–100) for `PERCENT`, 0 for `NONE` |
 | subtotalKobo | Int | |
 | discountKobo | Int | |
 | vatKobo | Int | |
@@ -280,7 +329,7 @@ The tables below describe each field in plain words. How they turn into SQL:
 - `RefundItem`: id, refundId, saleItemId, quantity, amountKobo
 
 ### 6.10 `StockMovement` (history of every stock change)
-| id | productId | change (+10 / −2) | reason enum `SALE` / `REFUND` / `RESTOCK` / `ADJUSTMENT` / `DAMAGE` | saleId (optional) | userId | createdAt |
+| id | productId | change (+10 / −2) | reason enum `SALE` / `REFUND` / `RESTOCK` / `ADJUSTMENT` / `DAMAGE` | saleId (optional) | userId | note (optional, e.g. why an adjustment was made) | createdAt |
 
 **Rule:** never change `Product.stockQty` without also writing a `StockMovement`. Do both in **one transaction**.
 
@@ -292,8 +341,32 @@ Example: supervisor takes ₦50,000 out of a full drawer to the safe = `DROP`.
 ### 6.12 `AuditLog`
 | id | userId | action (e.g. `LINE_VOIDED`, `SALE_VOIDED`, `PRICE_CHANGED`, `DISCOUNT_APPROVED`) | entity | entityId | details (JSON) | createdAt |
 
-### 6.13 `Setting` (shop details for the receipt)
-| key | value | e.g. `shop_name`, `shop_address`, `vat_rate`, `receipt_footer` |
+### 6.13 `Setting` (things the owner can change without a programmer)
+| key | value |
+|---|---|
+
+One row per setting. Every value is stored as text; your code turns it into a number where needed, and checks it with Zod.
+
+| key | example value | used by |
+|---|---|---|
+| `shop_name` | `FreshMart Supermarket` | receipt |
+| `shop_address` | `12 Allen Avenue, Ikeja, Lagos` | receipt |
+| `shop_phone` | `0800 000 0000` | receipt |
+| `receipt_footer` | `Thank you for shopping with us!` | receipt |
+| `vat_rate_percent` | `7.5` | totals |
+| `discount_limit_percent` | `5` | discounts above this need approval |
+| `allow_negative_stock` | `true` | plan rule 4 |
+
+### 6.14 `ApprovalTokenUse` (each supervisor approval works once)
+| Field | Type | Notes |
+|---|---|---|
+| jti | String, **primary key** | the unique id inside the approval token. Primary key = the database refuses the same id twice |
+| usedAt | DateTime | |
+
+### 6.15 `schema_migrations` (made by your migration script)
+| name | runAt |
+
+You don't write a migration for this one. `migrate.ts` creates it on its first run (DATABASE_GUIDE.md Chapter 1).
 
 ---
 

@@ -46,7 +46,7 @@ async function migrate() {
 			console.log(`applied: ${filename}...`);
 		} catch (err) {
 			await client.query("ROLLBACK");
-			console.error(`failed on ${filename} - rolled back`);
+			console.error(`failed on ${filename} - rolled back`, err);
 		} finally {
 			client.release();
 		}
@@ -63,5 +63,3 @@ migrate()
 	.finally(async () => {
 		await pool.end();
 	});
-
-
