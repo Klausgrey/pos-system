@@ -37,7 +37,7 @@
 		"test": "vitest",
 		"build": "tsup src/server.ts --format esm",
 		"start": "node dist/server.js",
-		"migrate": "tsc src/db/migrate.ts",
+		"migrate": "tsx src/db/migrate.ts",
 		"seed": "tsc src/db/seed.ts"
 	},
 	"keywords": [],
