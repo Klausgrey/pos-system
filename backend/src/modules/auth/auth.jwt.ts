@@ -6,7 +6,7 @@ if (!secret) throw new Error("jwt secret wasn't provided");
 
 const JWT_SECRET: string = secret;
 
-interface userPayload {
+export interface userPayload {
 	sub: string;
 	role: User["role"];
 }
