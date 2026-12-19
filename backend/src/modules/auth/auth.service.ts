@@ -1,8 +1,8 @@
 import { findUserByEmail, type User } from "./auth.repo";
-import jwt from "jsonwebtoken";
 import { AppError } from "../../lib/AppError";
 import { logger } from "../../lib/logger";
 import * as bcrypt from "bcrypt";
+import { signToken } from "./auth.jwt";
 
 interface loginResult {
 	token: string;
@@ -18,7 +18,7 @@ export async function loginUser(
 	const user = await findUserByEmail(email);
 	if (!user) {
 		logger.warn({ email, reason: "user_not_found" }, "login_failed");
-		throw new AppError(401, "INVALID_CREDENTIALS", "invalid email or password");
+		throw new AppError(401, "UNAUTHORIZED", "invalid email or password");
 	}
 
 	if (!user.is_active) {
@@ -28,20 +28,23 @@ export async function loginUser(
 	const match = await bcrypt.compare(password, user.password_hash);
 	if (!match) {
 		logger.warn({ email, reason: "invalid_password" }, "login_failed");
-		throw new AppError(401, "INVALID_CREDENTIALS", "invalid email or password");
+		throw new AppError(401, "UNAUTHORIZED", "invalid email or password");
 	}
 
-	const token = jwt.sign({ sub: user.id, role: user.role }, secret, {
-		expiresIn: "7d",
-	});
+	const payload = {
+		sub: user.id,
+		role: user.role,
+	};
+
+	const token = signToken(payload);
 
 	return {
 		token,
 		user: {
-			id: user?.id,
-			name: user?.name,
-			email: user?.email,
-			role: user?.role,
+			id: user.id,
+			name: user.name,
+			email: user.email,
+			role: user.role,
 		},
 	};
 }
