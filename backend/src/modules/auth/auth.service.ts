@@ -1,4 +1,4 @@
-import { findUserByEmail, type User } from "./auth.repo";
+import { findUserByEmail, type User, getUser } from "./auth.repo";
 import { AppError } from "../../lib/AppError";
 import { logger } from "../../lib/logger";
 import * as bcrypt from "bcrypt";
@@ -47,4 +47,8 @@ export async function loginUser(
 			role: user.role,
 		},
 	};
+}
+
+export async function getMe() {
+	return await getUser()
 }

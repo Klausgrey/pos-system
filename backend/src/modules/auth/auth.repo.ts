@@ -22,3 +22,8 @@ export async function findUserByEmail(
 	);
 	return result.rows[0];
 }
+
+export async function getUser() {
+	const result = await pool.query<User>(`select id, name, email, role`);
+	return result.rows[0];
+}
