@@ -1,5 +1,3 @@
-import { input } from "zod";
-
 export type Kobo = number & { readonly __brand: "Kobo" };
 
 export const kobo = (value: number): Kobo => {
