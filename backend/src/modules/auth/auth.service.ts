@@ -1,4 +1,12 @@
-import { findUserByEmail, type User, getUser, findUserById } from "./auth.repo";
+import {
+	findUserByEmail,
+	type User,
+	getUser,
+	findUserById,
+	recordFailedPin,
+	lockUser,
+	resetPinAttempts,
+} from "./auth.repo";
 import { AppError } from "../../lib/AppError";
 import { logger } from "../../lib/logger";
 import * as bcrypt from "bcrypt";
@@ -60,13 +68,24 @@ export async function verifyPin(id: string, pin: string): Promise<void> {
 		logger.warn({ id, reason: "id_not_found" }, "unlock_failed");
 		throw new AppError(401, "UNAUTHORIZED", "id not found");
 	}
-	const match = await bcrypt.compare(pin, user.pin_hash);
-	if (!match) {
-		logger.warn({ id, reason: "wrong_pin" }, "unlock_failed");
-		throw new AppError(401, "UNAUTHORIZED", "incorrect pin");
+	if (user.locked_until && user.locked_until > new Date()) {
+		logger.warn({ id, reason: "account_locked" }, "unlock_failed");
+		throw new AppError(
+			429,
+			"ACOUNT_LOCKED",
+			"too many attempts, try again later",
+		);
 	}
 	if (!user.is_active) {
 		logger.warn({ id, reason: "account_disabled" }, "unlock_failed");
 		throw new AppError(403, "FORBIDDEN", "account inactive");
 	}
+	const match = await bcrypt.compare(pin, user.pin_hash);
+	if (!match) {
+		const attempts = await recordFailedPin(id);
+		if (attempts >= 5) await lockUser(id);
+		logger.warn({ id, reason: "wrong_pin" }, "attempts");
+		throw new AppError(401, "UNAUTHORIZED", "incorrect pin");
+	}
+	await resetPinAttempts(id);
 }

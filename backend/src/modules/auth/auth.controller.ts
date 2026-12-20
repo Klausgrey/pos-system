@@ -7,7 +7,7 @@ export const loginUser: RequestHandler = async (req, res) => {
 	const data = await authService.loginUser(email, password);
 	res.status(200).json({ message: "user logged in successfully", data });
 };
-export const getUser: RequestHandler = async (req, res) => {
+export const getUser: RequestHandler = async (_req, res) => {
 	const data = await authService.getMe();
 	res.status(200).json({ message: "user", data });
 };
