@@ -23,6 +23,7 @@ export async function loginUser(
 
 	if (!user.is_active) {
 		logger.warn({ email, reason: "account_disabled" }, "login_failed");
+		throw new AppError(403, "FORBIDDEN", "account inactive")
 	}
 
 	const match = await bcrypt.compare(password, user.password_hash);

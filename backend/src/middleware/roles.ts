@@ -4,7 +4,7 @@ import { type User } from "../modules/auth/auth.repo";
 import { Request, Response, NextFunction, RequestHandler } from "express";
 
 export function requireRole(...roles: User["role"][]): RequestHandler {
-	return (req: Request, res: Response, next: NextFunction) => {
+	return (_req: Request, res: Response, next: NextFunction) => {
 		const user = res.locals.user as userPayload;
 
 		if (!user) return next(new AppError(401, "UNAUTHORIZED", "not logged in"));
