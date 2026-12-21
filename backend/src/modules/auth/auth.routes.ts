@@ -12,5 +12,11 @@ router.get(
 	requireRole("ADMIN", "CASHIER", "SUPERVISOR"),
 	authController.getUser,
 );
+router.post(
+	"auth/pin-login",
+	verifyToken,
+	requireRole("CASHIER"),
+	authController.pinLogin,
+);
 
 export default router;
