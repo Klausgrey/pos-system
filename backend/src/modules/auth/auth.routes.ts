@@ -7,16 +7,23 @@ const router = Router();
 
 router.post("/auth", authController.loginUser);
 router.get(
-	"/auth/me",
+	"/me",
 	verifyToken,
 	requireRole("ADMIN", "CASHIER", "SUPERVISOR"),
 	authController.getUser,
 );
 router.post(
-	"auth/pin-login",
+	"/pin-login",
 	verifyToken,
 	requireRole("CASHIER"),
 	authController.pinLogin,
+);
+
+router.post(
+	"/verify-pin",
+	verifyToken,
+	requireRole("SUPERVISOR", "ADMIN"),
+	authController.approve,
 );
 
 export default router;

@@ -17,3 +17,13 @@ export const pinLogin: RequestHandler = async (req, res) => {
 	await authService.pinLogin(user.sub, pin);
 	res.status(200).json({ message: "logged in" });
 };
+export const approve: RequestHandler = async (req, res) => {
+	const { supervisorId, pin, action } = req.body;
+	const data = await authService.approve(
+		res.locals.user,
+		supervisorId,
+		pin,
+		action,
+	);
+	res.status(200).json({ message: "token generated", data });
+};
