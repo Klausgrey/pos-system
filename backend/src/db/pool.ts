@@ -11,3 +11,5 @@ export const pool = new pg.Pool({
 pool.on("error", (err) => {
 	console.error("idle database connetion closed", err.message);
 });
+
+export type Db = pg.Pool | pg.PoolClient;
